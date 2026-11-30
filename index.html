@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Sangue &amp; Magia</title>
+<style>
+  :root{
+    --bg:#0d0709; --card:#1a0f13; --card2:#26161c; --line:#47252f;
+    --text:#f4ebe6; --muted:#bda6a6; --red:#b3132f; --red2:#e0334f;
+    --gold:#d9b36c; --ok:#2f9e65; --bad:#c8384a; --accent:#b3132f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;color:var(--text);line-height:1.5;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(ellipse at top,#3a0d18 0%,var(--bg) 60%) fixed,var(--bg);
+    display:flex;justify-content:center;padding:20px 16px;
+  }
+  main{width:100%;max-width:640px;margin:auto 0}
+  h1,h2,.serif{font-family:Georgia,"Times New Roman",serif}
+  h1{font-size:clamp(2rem,8vw,3rem);text-align:center;letter-spacing:1px;line-height:1.15}
+  h1 span{color:var(--red2)}
+  h2{font-size:1.35rem;margin-bottom:14px}
+  .sub{text-align:center;color:var(--muted);margin:8px 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 18px 50px #0008}
+  .screen{display:none}
+  .screen.active{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .label{font-size:.85rem;color:var(--gold);margin:16px 0 8px;font-weight:600}
+  .card>.label:first-child{margin-top:0}
+  .group{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+  .group.three{grid-template-columns:repeat(3,1fr)}
+  button{font:inherit;color:var(--text);cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:11px 12px;transition:border-color .2s,transform .1s,background .2s}
+  button:hover:not(:disabled){border-color:var(--red2)}
+  button:active:not(:disabled){transform:scale(.98)}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  button:disabled{cursor:default;opacity:.55}
+  .group button small{display:block;color:var(--muted);font-size:.75rem}
+  .group button[aria-pressed="true"]{background:var(--red);border-color:var(--red2)}
+  .group button[aria-pressed="true"] small{color:#ffdce2}
+  .primary{width:100%;background:var(--red);border-color:var(--red2);font-weight:700;font-size:1.05rem;margin-top:20px;padding:14px}
+  .secondary{width:100%;margin-top:10px}
+  .record{text-align:center;color:var(--muted);font-size:.88rem;margin-top:12px}
+  .hud{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+  .hud b{color:var(--text)}
+  .bar{height:6px;background:var(--card2);border-radius:9px;overflow:hidden;margin-bottom:8px}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+  .bar.time i{background:var(--gold);transition:width .1s linear}
+  .bar.time.low i{background:var(--bad)}
+  .tag{display:inline-block;font-size:.75rem;border:1px solid var(--gold);color:var(--gold);border-radius:99px;padding:2px 10px;margin:8px 6px 10px 0}
+  #question{font-size:1.25rem;margin-bottom:16px}
+  .answers{display:grid;gap:9px}
+  .answers button{text-align:left;display:flex;gap:12px;align-items:center}
+  .key{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font-size:.8rem;font-weight:700}
+  .answers button.correct{background:var(--ok);border-color:#7ee2ad;opacity:1}
+  .answers button.wrong{background:var(--bad);border-color:#ff98a5;opacity:1}
+  .answers button.correct .key,.answers button.wrong .key{color:#fff;border-color:#fff}
+  .answers button.hidden{visibility:hidden}
+  .helps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;font-size:.88rem}
+  #feedback{margin-top:16px;border-left:3px solid var(--gold);padding:8px 14px;background:var(--card2);border-radius:0 8px 8px 0}
+  #feedback[hidden],#next[hidden],#timeBar[hidden]{display:none}
+  .link{background:none;border:none;color:var(--muted);text-decoration:underline;display:block;margin:14px auto 0}
+  .center{text-align:center}
+  .score{font-size:3.2rem;color:var(--gold);line-height:1.1}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+  .stats div{background:var(--card2);border-radius:10px;padding:10px;font-size:.8rem;color:var(--muted)}
+  .stats b{display:block;font-size:1.3rem;color:var(--text)}
+  #review{margin-top:14px;display:grid;gap:10px}
+  #review article{background:var(--card2);border-radius:10px;padding:12px 14px;font-size:.92rem;border-left:3px solid var(--bad)}
+  #review .r{color:#7ee2ad}
+  #review .w{color:#ff98a5}
+  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:18px}
+  @media (max-width:420px){.helps{font-size:.8rem}.card{padding:16px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+  <section id="home" class="screen active">
+    <h1>Sangue <span>&amp;</span> Magia</h1>
+    <p class="sub">O quiz para fãs de The Vampire Diaries, The Originals e Legacies<br><small>⚠️ Contém spoilers das três séries</small></p>
+    <div class="card">
+      <p class="label">Escolha a série</p>
+      <div class="group" data-opt="series">
+        <button data-v="all" aria-pressed="true">🌙 Universo completo<small>As três misturadas</small></button>
+        <button data-v="tvd">🩸 The Vampire Diaries<small>Mystic Falls</small></button>
+        <button data-v="to">⚜️ The Originals<small>Nova Orleans</small></button>
+        <button data-v="leg">🔮 Legacies<small>Escola Salvatore</small></button>
+      </div>
+      <p class="label">Modo de jogo</p>
+      <div class="group" data-opt="mode">
+        <button data-v="classic" aria-pressed="true">Clássico<small>Número fixo de perguntas</small></button>
+        <button data-v="survival">Sobrevivência<small>3 vidas, vá até onde der</small></button>
+      </div>
+      <div id="amountBox">
+        <p class="label">Quantidade de perguntas</p>
+        <div class="group three" data-opt="amount">
+          <button data-v="10" aria-pressed="true">10</button>
+          <button data-v="15">15</button>
+          <button data-v="20">20</button>
+        </div>
+      </div>
+      <p class="label">Cronômetro</p>
+      <div class="group three" data-opt="time">
+        <button data-v="30">30s<small>Humano</small></button>
+        <button data-v="15" >15s<small>Vampiro</small></button>
+        <button data-v="0" aria-pressed="true">Sem tempo<small>Imortal</small></button>
+      </div>
+      <button class="primary" id="start">Começar o quiz</button>
+      <p class="record" id="record"></p>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="card">
+      <div class="hud">
+        <span id="counter"></span>
+        <span id="lives"></span>
+        <span id="streak"></span>
+        <span><b id="points">0</b> pts</span>
+      </div>
+      <div class="bar" id="progressBar"><i id="progress"></i></div>
+      <div class="bar time" id="timeBar"><i id="timeFill"></i></div>
+      <span class="tag" id="serieTag"></span><span class="tag" id="levelTag"></span>
+      <h2 id="question" tabindex="-1"></h2>
+      <div class="answers" id="answers"></div>
+      <div class="helps">
+        <button id="half">✂️ 50:50</button>
+        <button id="skip">⏭️ Pular</button>
+        <button id="extra">⏳ +15s</button>
+      </div>
+      <div id="feedback" aria-live="polite" hidden></div>
+      <button class="primary" id="next" hidden>Próxima pergunta</button>
+      <button class="link" id="quit">Voltar ao início</button>
+    </div>
+  </section>
+
+  <section id="result" class="screen">
+    <div class="card center">
+      <h2 id="rank"></h2>
+      <p id="rankText"></p>
+      <p class="score serif" id="finalScore"></p>
+      <p id="newRecord" style="color:var(--gold)"></p>
+      <div class="stats">
+        <div><b id="sHits"></b>acertos</div>
+        <div><b id="sPct"></b>aproveitamento</div>
+        <div><b id="sStreak"></b>maior sequência</div>
+      </div>
+      <button class="primary" id="again">Jogar novamente</button>
+      <button class="secondary" id="showReview">Ver o que errei</button>
+      <button class="secondary" id="menu">Mudar opções</button>
+    </div>
+    <div id="review"></div>
+  </section>
+
+  <footer>Quiz não oficial, feito de fã para fã.</footer>
+</main>
+
+<script>
+"use strict";
+// Formato: [nível, pergunta, [CORRETA, errada, errada, errada], explicação]
+// Para adicionar perguntas, basta seguir o mesmo formato. As alternativas são embaralhadas.
+const BANK = {
+tvd: [
+[1,"Em qual cidade se passa a maior parte de The Vampire Diaries?",["Mystic Falls","Nova Orleans","Beacon Hills","Forks"],"Mystic Falls é a cidade natal de Elena e dos irmãos Salvatore."],
+[1,"Quais são os nomes dos irmãos Salvatore?",["Stefan e Damon","Klaus e Elijah","Jeremy e Tyler","Matt e Enzo"],"Stefan é o mais novo e Damon, o mais velho."],
+[1,"Qual planta protege os humanos contra a compulsão?",["Verbena","Acônito","Lavanda","Alecrim"],"A verbena também queima a pele dos vampiros."],
+[1,"Quem é a melhor amiga bruxa de Elena?",["Bonnie Bennett","Caroline Forbes","Vicki Donovan","Liv Parker"],"Bonnie descende de uma poderosa linhagem de bruxas, as Bennett."],
+[1,"Como se chama o irmão mais novo de Elena?",["Jeremy","Matt","Tyler","Luke"],"Jeremy Gilbert se torna um dos caçadores da Irmandade dos Cinco."],
+[1,"Que pedra, quando enfeitiçada, permite que vampiros andem sob o sol?",["Lápis-lazúli","Rubi","Ônix","Esmeralda"],"É a pedra dos anéis de Stefan e Damon."],
+[2,"Qual era o nome de nascimento de Katherine Pierce?",["Katerina Petrova","Tatia Mikaelson","Amara Gilbert","Isobel Flemming"],"Ela adotou o nome Katherine Pierce depois de fugir de Klaus."],
+[2,"Em que ano os irmãos Salvatore se tornaram vampiros?",["1864","1792","1912","1920"],"A transformação aconteceu durante a Guerra Civil americana."],
+[2,"Onde o carro de Elena cai na noite que leva à sua transformação?",["Na ponte Wickery","No lago de Whitmore","Na cachoeira da cidade","No rio Mississippi"],"É o mesmo local do acidente que matou os pais dela."],
+[2,"De quem era o sangue no organismo de Elena quando ela se afogou?",["Damon","Stefan","Klaus","Caroline"],"A Dra. Meredith Fell usou o sangue de Damon para curar Elena."],
+[2,"Quem mata Caroline enquanto ela tem sangue de vampiro no organismo?",["Katherine","Damon","Klaus","Isobel"],"Katherine a sufoca no hospital, e Caroline acorda em transição."],
+[2,"Quem é o primeiro híbrido que Klaus consegue criar com sucesso usando o sangue de Elena?",["Tyler Lockwood","Mason Lockwood","Hayley Marshall","Matt Donovan"],"O sangue da doppelgänger era a peça que faltava."],
+[2,"Qual é a profissão de Alaric Saltzman quando chega a Mystic Falls?",["Professor de História","Xerife","Médico","Prefeito"],"Além de professor, ele era caçador de vampiros."],
+[2,"Quem é o verdadeiro amor de Silas?",["Amara","Qetsiyah","Tatia","Nadia"],"Qetsiyah amava Silas, mas ele escolheu Amara."],
+[3,"Quem é o doppelgänger de Silas na época atual?",["Stefan","Damon","Matt","Tyler"],"Stefan faz parte da linhagem de doppelgängers de Silas."],
+[3,"Em que ano se passa o mundo-prisão onde Damon e Bonnie ficam presos?",["1994","1903","1984","2009"],"O mesmo dia de 1994 se repetia sem parar."],
+[3,"A qual clã de bruxos pertence Kai Parker?",["Gemini","Bennett","Crescente","Claire"],"O clã Gemini decide seu líder pelo ritual da Fusão entre gêmeos."],
+[3,"Qual organização mantinha Damon preso quando ele conheceu Enzo?",["Sociedade Augustine","Irmandade dos Cinco","Os Viajantes","Triad Industries"],"A Sociedade Augustine fazia experimentos com vampiros."],
+[3,"Qual caçador da Irmandade dos Cinco é morto por Elena?",["Connor Jordan","Galen Vaughn","Alaric Saltzman","Jeremy Gilbert"],"A morte de Connor faz Elena ser atormentada por alucinações, a Maldição do Caçador."],
+[1,"Quem se sacrifica no final da série para destruir o Fogo do Inferno e salvar a cidade?",["Stefan","Damon","Matt","Jeremy"],"Stefan morre no lugar de Damon, já com a cura no organismo."]
+],
+to: [
+[1,"Em qual cidade se passa The Originals?",["Nova Orleans","Mystic Falls","Chicago","Atlanta"],"A trama se concentra no French Quarter."],
+[1,"Qual é o sobrenome da família dos vampiros Originais?",["Mikaelson","Salvatore","Saltzman","Gerard"],"Eles foram os primeiros vampiros da história."],
+[1,"Como se chama a filha de Klaus e Hayley?",["Hope","Freya","Davina","Josie"],"O nome dela significa esperança."],
+[1,"Klaus é um híbrido de quais criaturas?",["Vampiro e lobisomem","Vampiro e bruxo","Bruxo e lobisomem","Vampiro e fênix"],"O pai biológico dele, Ansel, era lobisomem."],
+[1,"Qual dos irmãos é famoso pelos ternos elegantes e pelo código de honra?",["Elijah","Kol","Finn","Marcel"],"Elijah insiste em buscar a redenção de Klaus."],
+[1,"Qual é o nome da irmã de Klaus que sonha em ter uma vida humana?",["Rebekah","Aurora","Camille","Keelin"],"Rebekah deseja amor e uma família normal."],
+[2,"Quem governa o French Quarter quando os Mikaelson retornam?",["Marcel Gerard","Lucien Castle","Jackson Kenner","Vincent Griffith"],"Marcel foi criado por Klaus como um filho."],
+[2,"Quem é a matriarca que criou o feitiço dos primeiros vampiros?",["Esther","Dahlia","Céleste","Genevieve"],"Esther transformou a própria família para protegê-la."],
+[2,"Que homem perseguiu Klaus durante séculos?",["Mikael","Ansel","Tristan","Papa Tunde"],"Mikael era um vampiro que caçava outros vampiros, principalmente Klaus."],
+[2,"Qual arma é capaz de matar um vampiro Original?",["Estaca de carvalho branco","Adaga de prata comum","Bala de verbena","Mordida de vampiro"],"As adagas de prata com cinzas apenas os deixam desacordados."],
+[2,"Que irmã dos Mikaelson foi levada ainda criança por Dahlia?",["Freya","Rebekah","Davina","Aurora"],"Freya reaparece séculos depois como uma bruxa poderosa."],
+[2,"Qual é o parentesco de Dahlia com os irmãos Mikaelson?",["Tia","Avó","Prima","Madrinha"],"Dahlia é irmã de Esther."],
+[2,"Qual é a alcateia de origem de Hayley?",["Lobos Crescentes","Lobos Malraux","Alcateia Lockwood","Alcateia do Norte"],"Hayley é herdeira da família Labonair."],
+[2,"Com quem Hayley se casa para unir os lobos?",["Jackson Kenner","Elijah Mikaelson","Marcel Gerard","Oliver"],"A união permite que a alcateia compartilhe a habilidade de Hayley de se transformar quando quiser."],
+[2,"Como se chama a estudante de psicologia e bartender que se aproxima de Klaus?",["Camille O'Connell","Sophie Deveraux","Davina Claire","Gia"],"Cami é uma das pessoas que mais compreendem Klaus."],
+[2,"Em qual ritual das bruxas de Nova Orleans Davina estava envolvida?",["A Colheita","A Fusão","A Lua de Sangue","O Despertar"],"Quatro jovens bruxas fariam parte do ritual da Colheita."],
+[3,"Quem foi o primeiro vampiro transformado por Klaus?",["Lucien Castle","Marcel Gerard","Tristan de Martel","Josh Rosza"],"Lucien volta séculos depois buscando mais poder."],
+[3,"Qual objeto de um antigo bruxo é usado para causar sofrimento extremo, inclusive em Originais?",["A lâmina de Papa Tunde","O cálice de Silas","A adaga de Malivore","O anel Gilbert"],"A lâmina aprisiona a vítima em dor contínua."],
+[3,"Qual é o nome da antiga entidade conhecida como o Vazio (The Hollow)?",["Inadu","Qetsiyah","Céleste","Astrid"],"Inadu era uma bruxa de poder imenso que buscava voltar ao mundo."],
+[3,"No final da série, quem morre ao lado de Klaus?",["Elijah","Rebekah","Kol","Marcel"],"Os dois irmãos usam estacas de carvalho branco um no outro."]
+],
+leg: [
+[1,"Quem é a protagonista de Legacies?",["Hope Mikaelson","Lizzie Saltzman","Josie Saltzman","Penelope Park"],"A série acompanha a filha de Klaus na adolescência."],
+[1,"Como se chamam as filhas gêmeas de Alaric?",["Josie e Lizzie","Hope e Cleo","Jo e Jenna","Alyssa e Maya"],"Os nomes completos são Josette e Elizabeth."],
+[1,"Quem dirige a escola no início da série?",["Alaric Saltzman","Damon Salvatore","Dorian Williams","Matt Donovan"],"Alaric fundou a escola junto com Caroline."],
+[1,"A escola leva o nome de qual família?",["Salvatore","Mikaelson","Lockwood","Bennett"],"É a Escola Salvatore para jovens com dons sobrenaturais."],
+[1,"Hope é uma tríbrida. Quais são as três naturezas dela?",["Bruxa, lobisomem e vampira","Bruxa, fênix e vampira","Sereia, bruxa e lobisomem","Vampira, fada e lobisomem"],"Ela é a primeira tríbrida do universo das séries."],
+[1,"Que criatura sobrenatural é Landon Kirby?",["Fênix","Lobisomem","Gárgula","Vampiro"],"Landon renasce das cinzas depois de morrer."],
+[2,"Como se chama o lugar, e ser, que engole criaturas e as apaga da memória do mundo?",["Malivore","Triad","O Vazio","Pedra da Fênix"],"Malivore é a origem de muitos monstros da série."],
+[2,"Que tipo de bruxas são Josie e Lizzie?",["Sifonadoras","Videntes","Ancestrais","Necromantes"],"Elas precisam absorver magia de outras fontes."],
+[2,"Qual ritual ameaça as gêmeas do clã Gemini?",["A Fusão","A Colheita","O Eclipse","A Caçada"],"Na Fusão, apenas um dos gêmeos sobrevive."],
+[2,"Quem é a mãe biológica de Josie e Lizzie?",["Jo Laughlin","Caroline Forbes","Jenna Sommers","Isobel Flemming"],"As bebês foram transferidas por magia para Caroline, que as gestou."],
+[2,"Que criatura é Rafael Waithe, irmão de criação de Landon?",["Lobisomem","Vampiro","Bruxo","Fênix"],"Rafael entra para a alcateia da escola."],
+[2,"MG, apaixonado por quadrinhos, é qual tipo de ser?",["Vampiro","Lobisomem","Bruxo","Elfo"],"Milton Greasley é um dos alunos vampiros."],
+[2,"Quem é a bruxa ex-namorada de Josie?",["Penelope Park","Alyssa Chang","Dana Lilien","Hope Mikaelson"],"Penelope tem uma rivalidade marcante com Lizzie."],
+[2,"O que Hope faz no final da primeira temporada para deter Malivore?",["Pula dentro do poço","Apaga a própria magia","Foge para Nova Orleans","Faz a Fusão"],"Com isso, as pessoas se esquecem dela."],
+[2,"Qual vilão recorrente tem poder sobre os mortos?",["O Necromante","O Cavaleiro sem Cabeça","O Dragão","O Oráculo"],"Ele volta várias vezes, sempre cheio de teatralidade."],
+[3,"Malivore foi criado com o sangue de quais três seres?",["Bruxa, vampiro e lobisomem","Fênix, bruxa e gárgula","Vampiro, sereia e dragão","Três bruxas gêmeas"],"A criatura nasceu como uma espécie de golem para capturar monstros."],
+[3,"Qual organização tem interesse em Malivore e nos artefatos?",["Triad Industries","Sociedade Augustine","Irmandade dos Cinco","Os Estriges"],"A Triad é uma das antagonistas das primeiras temporadas."],
+[3,"Quem é o bibliotecário que ajuda Alaric nas pesquisas sobre os monstros?",["Dorian Williams","Kaleb Hawkins","Jed Tien","Ryan Clarke"],"Dorian é um aliado importante nos bastidores."],
+[3,"Qual vampiro de séculos atrás se envolve com Lizzie?",["Sebastian","Kaleb","Ethan","Wade"],"Sebastian desperta depois de muito tempo adormecido."],
+[1,"Qual é o parentesco entre Hope e Rebekah Mikaelson?",["Rebekah é tia de Hope","Rebekah é avó de Hope","São primas","São irmãs"],"Rebekah é irmã de Klaus, pai de Hope."]
+]
+};
+
+const NAMES = {tvd:"The Vampire Diaries",to:"The Originals",leg:"Legacies",all:"Universo completo"};
+const COLORS = {tvd:"#b3132f",to:"#9a6b1f",leg:"#6a3bb5",all:"#b3132f"};
+const LEVELS = ["","Fácil","Médio","Difícil"];
+const $ = id => document.getElementById(id);
+const config = {series:"all",mode:"classic",amount:"10",time:"0"};
+let state, timer = null;
+
+function shuffle(list){
+  const a = [...list];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+  window.scrollTo(0,0);
+}
+const recordKey = () => `sm-quiz:${config.series}:${config.mode}:${config.mode==="classic"?config.amount:"-"}:${config.time}`;
+let memory = {};
+function getRecord(){
+  try{return Number(localStorage.getItem(recordKey()))||memory[recordKey()]||0;}
+  catch(e){return memory[recordKey()]||0;}
+}
+function setRecord(v){
+  memory[recordKey()]=v;
+  try{localStorage.setItem(recordKey(),v);}catch(e){}
+}
+function updateMenu(){
+  $("amountBox").hidden = config.mode==="survival";
+  const r = getRecord();
+  $("record").textContent = r ? `🏆 Seu recorde nesta configuração: ${r} pts` : "";
+}
+document.querySelectorAll("[data-opt]").forEach(group=>{
+  group.querySelectorAll("button").forEach(b=>{
+    if(!b.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",()=>{
+      config[group.dataset.opt]=b.dataset.v;
+      group.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+      updateMenu();
+    });
+  });
+});
+
+function buildDeck(){
+  const keys = config.series==="all" ? ["tvd","to","leg"] : [config.series];
+  let deck = shuffle(keys.flatMap(k=>BANK[k].map(([level,q,opts,why])=>({serie:k,level,q,opts,why}))));
+  if(config.mode==="classic") deck = deck.slice(0,Number(config.amount));
+  // do fácil para o difícil
+  return deck.sort((a,b)=>a.level-b.level);
+}
+function start(){
+  state = {deck:buildDeck(),i:0,points:0,hits:0,answered:0,streak:0,best:0,lives:3,wrong:[],
+           used:{half:false,skip:false,extra:false},locked:false,left:0,total:0,end:0};
+  // Na sobrevivência a ordem é totalmente aleatória
+  if(config.mode==="survival") state.deck = shuffle(state.deck);
+  $("review").innerHTML="";
+  show("game");
+  render();
+}
+function render(){
+  const item = state.deck[state.i];
+  state.locked = false;
+  document.documentElement.style.setProperty("--accent",COLORS[item.serie]);
+  $("counter").textContent = `Pergunta ${state.i+1}${config.mode==="classic"?" de "+state.deck.length:""}`;
+  $("progressBar").hidden = config.mode==="survival";
+  $("progress").style.width = (state.i/state.deck.length*100)+"%";
+  $("serieTag").textContent = NAMES[item.serie];
+  $("levelTag").textContent = LEVELS[item.level];
+  $("question").textContent = item.q;
+  updateHud();
+  const box = $("answers");
+  box.innerHTML="";
+  shuffle(item.opts).forEach((text,n)=>{
+    const b=document.createElement("button");
+    const k=document.createElement("span"); k.className="key"; k.textContent="ABCD"[n];
+    const t=document.createElement("span"); t.textContent=text;
+    b.append(k,t);
+    b.dataset.correct = text===item.opts[0] ? "1" : "";
+    b.addEventListener("click",()=>answer(b));
+    box.appendChild(b);
+  });
+  $("feedback").hidden=true;
+  $("next").hidden=true;
+  updateHelps();
+  stopTimer();
+  const seconds = Number(config.time);
+  $("timeBar").hidden = !seconds;
+  if(seconds){
+    state.total = seconds*1000;
+    state.end = Date.now()+state.total;
+    tick();
+    timer = setInterval(tick,100);
+  }
+  $("question").focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function updateHud(){
+  $("points").textContent = state.points;
+  $("streak").textContent = state.streak>1 ? `🔥 ${state.streak} seguidas` : "";
+  $("lives").textContent = config.mode==="survival" ? "❤️".repeat(state.lives)+"🖤".repeat(3-state.lives) : "";
+}
+function updateHelps(){
+  $("half").disabled = state.locked || state.used.half;
+  $("skip").disabled = state.locked || state.used.skip;
+  $("extra").disabled = state.locked || state.used.extra || config.time==="0";
+}
+function tick(){
+  state.left = Math.max(0,state.end-Date.now());
+  const pct = Math.min(100,state.left/state.total*100);
+  $("timeFill").style.width = pct+"%";
+  $("timeBar").classList.toggle("low",state.left<5000);
+  if(state.left<=0) answer(null);
+}
+function stopTimer(){clearInterval(timer);timer=null;}
+
+function answer(button){
+  if(state.locked) return;
+  state.locked = true;
+  stopTimer();
+  const item = state.deck[state.i];
+  const ok = !!(button && button.dataset.correct);
+  state.answered++;
+  document.querySelectorAll("#answers button").forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.correct) b.classList.add("correct");
+  });
+  let title;
+  if(ok){
+    state.hits++; state.streak++;
+    state.best=Math.max(state.best,state.streak);
+    const base = item.level*100;
+    const combo = Math.min(state.streak-1,5)*20;
+    const speed = config.time!=="0" ? Math.round(Math.min(1,state.left/state.total)*50) : 0;
+    const gain = base+combo+speed;
+    state.points+=gain;
+    title = `✅ Acertou! +${gain} pontos`;
+  }else{
+    state.streak=0;
+    if(config.mode==="survival") state.lives--;
+    if(button) button.classList.add("wrong");
+    title = button ? "❌ Errou!" : "⌛ O tempo acabou!";
+    state.wrong.push({q:item.q,yours:button?button.lastChild.textContent:"Sem resposta",right:item.opts[0],why:item.why});
+  }
+  const fb=$("feedback");
+  fb.innerHTML="";
+  const strong=document.createElement("strong"); strong.textContent=title;
+  const p=document.createElement("p"); p.textContent=item.why;
+  fb.append(strong,p);
+  fb.hidden=false;
+  $("next").textContent = isOver() ? "Ver resultado" : "Próxima pergunta";
+  $("next").hidden=false;
+  updateHud();
+  updateHelps();
+  $("next").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function isOver(){
+  return state.i>=state.deck.length-1 || (config.mode==="survival" && state.lives<=0);
+}
+function next(){
+  if(isOver()) return finish();
+  state.i++;
+  render();
+}
+
+$("half").addEventListener("click",()=>{
+  if(state.locked||state.used.half) return;
+  state.used.half=true;
+  const wrong=[...document.querySelectorAll("#answers button")].filter(b=>!b.dataset.correct);
+  shuffle(wrong).slice(0,2).forEach(b=>{b.classList.add("hidden");b.disabled=true;});
+  updateHelps();
+});
+$("skip").addEventListener("click",()=>{
+  if(state.locked||state.used.skip) return;
+  state.used.skip=true;
+  if(isOver()) return finish();
+  state.i++;
+  render();
+});
+$("extra").addEventListener("click",()=>{
+  if(state.locked||state.used.extra||!timer) return;
+  state.used.extra=true;
+  state.end+=15000;
+  state.total=Math.max(state.total,state.end-Date.now());
+  tick();
+  updateHelps();
+});
+
+function finish(){
+  stopTimer();
+  const pct = state.answered ? Math.round(state.hits/state.answered*100) : 0;
+  // Na sobrevivência, o título depende da quantidade de acertos
+  const grade = config.mode==="survival" ? Math.min(100,state.hits*5) : pct;
+  const ranks = [
+    [90,"👑 Você é um Original","Mil anos de história e nada escapa da sua memória."],
+    [70,"🧛 Vampiro experiente","Você conhece muito bem esse universo."],
+    [50,"🐺 Lobisomem em treinamento","Bom resultado! Mais uma maratona e você chega ao topo."],
+    [25,"🔮 Aprendiz de bruxaria","A magia está aí, mas precisa de prática."],
+    [0,"🧍 Humano sob compulsão","Parece que alguém apagou suas memórias. Hora de rever as séries!"]
+  ];
+  const [,name,text] = ranks.find(r=>grade>=r[0]);
+  $("rank").textContent=name;
+  $("rankText").textContent=text;
+  $("finalScore").textContent=state.points+" pts";
+  $("sHits").textContent=`${state.hits}/${state.answered}`;
+  $("sPct").textContent=pct+"%";
+  $("sStreak").textContent=state.best;
+  const isNew = state.points>getRecord();
+  if(isNew) setRecord(state.points);
+  $("newRecord").textContent = isNew ? "🏆 Novo recorde!" : `Recorde: ${getRecord()} pts`;
+  $("showReview").hidden = !state.wrong.length;
+  show("result");
+}
+function review(){
+  const box=$("review");
+  box.innerHTML="";
+  state.wrong.forEach(w=>{
+    const a=document.createElement("article");
+    [["strong",w.q,""],["p","Sua resposta: "+w.yours,"w"],["p","Correta: "+w.right,"r"],["p",w.why,""]].forEach(([tag,txt,cls])=>{
+      const el=document.createElement(tag); el.textContent=txt; if(cls) el.className=cls; a.appendChild(el);
+    });
+    box.appendChild(a);
+  });
+  box.scrollIntoView({behavior:"smooth"});
+}
+function home(){stopTimer();updateMenu();show("home");}
+
+$("start").addEventListener("click",start);
+$("next").addEventListener("click",next);
+$("again").addEventListener("click",start);
+$("menu").addEventListener("click",home);
+$("quit").addEventListener("click",home);
+$("showReview").addEventListener("click",review);
+document.addEventListener("keydown",e=>{
+  if(!$("game").classList.contains("active")||e.ctrlKey||e.metaKey||e.altKey) return;
+  const n="1234".indexOf(e.key)>=0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
+  if(e.key.length===1 && n>=0){
+    const b=$("answers").children[n];
+    if(b&&!b.disabled) answer(b);
+  }
+});
+updateMenu();
+</script>
+</body>
+</html>
